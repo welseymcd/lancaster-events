@@ -1,0 +1,11 @@
+# Writer host, user unit: ~/.config/systemd/user/lancaster-events-agent-venues.timer
+[Unit]
+Description=lancaster-events: agent venue research every Monday
+
+[Timer]
+OnCalendar=Mon *-*-* 04:40:00
+RandomizedDelaySec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

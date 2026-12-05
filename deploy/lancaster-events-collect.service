@@ -1,0 +1,27 @@
+# Writer host, user unit: ~/.config/systemd/user/lancaster-events-collect.service
+# The calendar-API venues. Each run: fetch every venue, validate venue by venue, pull the writer
+# replica, replace the venues that worked in one local transaction, push. A failed venue keeps its
+# stored rows and makes the run exit non-zero (unit "failed") after the others are written.
+[Unit]
+Description=lancaster-events: collect calendar-API venues and push to the hub
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/lancaster-events
+# The writer replica takes one process at a time. If the weekly agent run holds the lock, skip this
+# run (exit 0); the next timer tick catches up.
+ExecStart=/usr/bin/flock --nonblock --conflict-exit-code 0 %h/.local/state/lancaster-events/writer.lock /usr/bin/node dist/cli.js collect
+ExecStartPre=/usr/bin/mkdir -p %h/.local/state/lancaster-events
+Environment=EVENTS_SYNC_URL=http://<HUB_HOST>:8791
+Environment=EVENTS_SYNC_TOKEN_FILE=%h/.config/lancaster-events/sync-token
+Environment=EVENTS_WRITER_REPLICA=%h/.local/state/lancaster-events/writer.db
+Environment=COLLECT_WEEKS=12
+# Optional: a Firecrawl-compatible scrape service for American Music Theatre seat maps.
+# Without it, AMT performances are listed with no seat counts.
+#Environment=CRAWL_URL=https://<CRAWL_HOST>
+#Environment=CRAWL_API_KEY=<KEY>
+TimeoutStartSec=20min
+UMask=0077
+NoNewPrivileges=yes

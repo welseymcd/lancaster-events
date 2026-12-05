@@ -1,0 +1,25 @@
+# Writer host, user unit: ~/.config/systemd/user/lancaster-events-agent-venues.service
+# The weekly agent run for venues with no public calendar. Needs `agy` on PATH (or AGY_BIN), with an
+# MCP server named by CRAWL_MCP_SERVER that provides web_search and scrape. Shares the writer replica
+# (and its lock) with the collect unit.
+[Unit]
+Description=lancaster-events: agent research for venues without a public calendar
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/lancaster-events
+# The writer replica takes one process at a time: wait for a running collect to finish.
+ExecStart=/usr/bin/flock --wait 1200 %h/.local/state/lancaster-events/writer.lock /usr/bin/node dist/cli.js agent-venues
+ExecStartPre=/usr/bin/mkdir -p %h/.local/state/lancaster-events
+Environment=EVENTS_SYNC_URL=http://<HUB_HOST>:8791
+Environment=EVENTS_SYNC_TOKEN_FILE=%h/.config/lancaster-events/sync-token
+Environment=EVENTS_WRITER_REPLICA=%h/.local/state/lancaster-events/writer.db
+Environment=CRAWL_MCP_SERVER=crawl
+#Environment=AGY_BIN=%h/.local/bin/agy
+#Environment=AGY_MODEL=<MODEL>
+# Each venue's agent run may take up to 20 minutes.
+TimeoutStartSec=90min
+UMask=0077
+NoNewPrivileges=yes

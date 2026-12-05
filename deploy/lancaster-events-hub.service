@@ -1,0 +1,62 @@
+# Hub host, system unit: /etc/systemd/system/lancaster-events-hub.service
+# The Turso sync hub: the single owner of the events-only database. Loopback only; the writer reaches
+# it through the calendar server's authenticating proxy on :8791. See README.md, "Deploy".
+[Unit]
+Description=lancaster-events hub: Turso sync server for the events database (127.0.0.1:8792)
+Documentation=file:///opt/lancaster-events/README.md
+
+[Service]
+Type=simple
+# Pinned: Turso CLI 0.8.2 (GitHub release, checksum verified), installed as /usr/local/bin/tursodb.
+ExecStart=/usr/local/bin/tursodb /var/lib/lancaster-events-hub/hub.db --sync-server 127.0.0.1:8792
+# A throwaway system user that owns /var/lib/lancaster-events-hub (mode 0700); nothing else can open hub.db.
+DynamicUser=yes
+StateDirectory=lancaster-events-hub
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/lancaster-events-hub
+StandardInput=null
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+
+# The hub serves one connection at a time and needs little.
+MemoryMax=256M
+TasksMax=16
+CPUQuota=100%
+
+# Hardening
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateIPC=yes
+PrivateUsers=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RemoveIPC=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+# Loopback only, in and out.
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

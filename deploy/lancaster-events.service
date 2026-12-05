@@ -1,0 +1,72 @@
+# Hub host, system unit: /etc/systemd/system/lancaster-events.service
+# One process, two listeners: the public calendar page (put your reverse proxy or tunnel in front of
+# this one only) and, on a private address, the authenticating proxy to the sync hub that the writer
+# pushes through. The page reads its own Turso replica, pulled from the hub every 5 minutes.
+[Unit]
+Description=lancaster-events: calendar page (127.0.0.1:8790) and sync proxy (<PRIVATE_IP>:8791)
+Documentation=file:///opt/lancaster-events/README.md
+Wants=network-online.target lancaster-events-hub.service
+After=network-online.target lancaster-events-hub.service
+
+[Service]
+Type=simple
+User=lancaster-events
+Group=lancaster-events
+WorkingDirectory=/opt/lancaster-events
+# dist/ is built by `just build` (for a Node without TypeScript type stripping).
+ExecStart=/usr/bin/node /opt/lancaster-events/dist/cli.js serve
+Environment=NODE_ENV=production
+Environment=EVENTS_PUBLIC_LISTEN=127.0.0.1:8790
+# Replace <PRIVATE_IP> with an address only the writer can reach (a VPN or LAN address).
+Environment=EVENTS_SYNC_LISTEN=<PRIVATE_IP>:8791
+Environment=EVENTS_HUB_URL=http://127.0.0.1:8792
+Environment=EVENTS_PULL_INTERVAL_MS=300000
+# The replica lives in /var/lib/lancaster-events/replica.db ($STATE_DIRECTORY).
+StateDirectory=lancaster-events
+StateDirectoryMode=0700
+# The sync bearer token the proxy checks, readable only by this service at
+# $CREDENTIALS_DIRECTORY/sync-token. It is never forwarded to the hub.
+LoadCredential=sync-token:/etc/lancaster-events/sync-token
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+
+MemoryMax=256M
+TasksMax=64
+CPUQuota=100%
+
+# Hardening
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateIPC=yes
+ProtectProc=invisible
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RemoveIPC=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+# Node calls setrlimit at start, so @resources stays allowed; anything else filtered fails with EPERM.
+SystemCallErrorNumber=EPERM
+# V8's JIT needs writable+executable memory, so MemoryDenyWriteExecute stays off.
+# Loopback (the reverse proxy in, the hub out) and the writer's network only.
+IPAddressDeny=any
+IPAddressAllow=localhost <WRITER_CIDR>
+
+[Install]
+WantedBy=multi-user.target

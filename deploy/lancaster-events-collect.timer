@@ -1,0 +1,11 @@
+# Writer host, user unit: ~/.config/systemd/user/lancaster-events-collect.timer
+[Unit]
+Description=lancaster-events: collect calendar-API venues every 3 hours
+
+[Timer]
+OnCalendar=*-*-* 00/3:15:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
