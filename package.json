@@ -1,0 +1,31 @@
+{
+  "name": "lancaster-events",
+  "version": "1.0.0",
+  "description": "Event sourcing pipeline for venues around Lincoln Highway East, Lancaster, PA: collectors, a Turso sync hub, and a month calendar.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "collect": "node src/cli.ts collect",
+    "agent-venues": "node src/cli.ts agent-venues",
+    "serve": "node src/cli.ts serve",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test test/*.test.ts test/collectors/*.test.ts",
+    "check": "npm run typecheck && npm test"
+  },
+  "dependencies": {
+    "@tursodatabase/sync": "0.8.2"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1",
+    "typescript": "5.9.3"
+  },
+  "overrides": {
+    "@tursodatabase/database-common": "0.8.2",
+    "@tursodatabase/sync-common": "0.8.2"
+  }
+}

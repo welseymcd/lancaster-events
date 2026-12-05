@@ -1,0 +1,10 @@
+node_modules/
+dist/
+data/
+*.db
+*.db-*
+*.db.*
+.taste-skill/
+shots/
+.env
+*.token
