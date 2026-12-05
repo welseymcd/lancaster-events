@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-buttons="tonal" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Venue events: a calendar for Lancaster, PA</title>
+<meta name="description" content="Shows, concerts and sports tournaments at venues around Lancaster, PA, by month, with start times and links to each listing.">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="software">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f7f9f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1615" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://events.rmcd.cc/">
+<meta property="og:title" content="Venue events: a calendar for Lancaster, PA">
+<meta property="og:description" content="Shows, concerts and sports tournaments at venues around Lancaster, PA, by month, with start times and links to each listing.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://events.rmcd.cc/">
+<meta property="og:image" content="https://events.rmcd.cc/assets/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/kit/system.css">
+<link rel="stylesheet" href="/assets/kit/motion.css">
+<link rel="stylesheet" href="/assets/app.css">
+<noscript><link rel="stylesheet" href="/assets/nojs.css"></noscript>
+<link rel="modulepreload" href="/assets/calendar.js">
+<link rel="modulepreload" href="/assets/filter.js">
+<script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+<!-- deal: software (calendar app); palette teal-on-paper; type instrument (Instrument Sans); radius soft; buttons tonal; mark initial.
+     User scope overrides the page plan: only a calendar with the events, no hero, sections, photographs or moments. -->
+<a class="skip-link" href="#calendar">Skip to the calendar</a>
+<main id="top" class="cal wrap" data-cal>
+  <header class="cal__bar">
+    <div class="cal__heading">
+      <p class="cal__kicker"><span class="mark mark--initial" aria-hidden="true">E</span>Venue events around Lancaster, PA</p>
+      <h1 class="cal__title" data-title aria-live="polite">{{title}}</h1>
+    </div>
+    <div class="cal__tools">
+      <nav class="cal__nav" aria-label="Months">
+        <a class="btn btn--secondary cal__today" href="/" data-month="{{current}}" data-nav="today">Today</a>
+        <a class="btn btn--secondary btn--icon" href="/?month={{prev}}" data-month="{{prev}}" data-nav="prev" aria-label="Previous month" title="Previous month">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5"/></svg>
+        </a>
+        <a class="btn btn--secondary btn--icon" href="/?month={{next}}" data-month="{{next}}" data-nav="next" aria-label="Next month" title="Next month">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+        </a>
+      </nav>
+      <!-- The filter needs the script; nojs.css hides it, and without the script every listing shows. -->
+      <div class="cal__filter" data-filter>
+        <button class="btn btn--secondary filter-btn" type="button" aria-expanded="false" aria-controls="filter-panel" data-filter-open>
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.5 4.5h11M4.5 8h7M6.5 11.5h3"/></svg>
+          <span>Filter</span><span class="filter-btn__count" data-filter-count hidden></span>
+        </button>
+        <div class="filter-scrim" data-filter-scrim hidden></div>
+        <div class="filter" id="filter-panel" role="dialog" aria-labelledby="filter-title" tabindex="-1" hidden data-filter-panel>
+          <div class="filter__head">
+            <h2 class="filter__title" id="filter-title">Filter</h2>
+            <button class="btn btn--secondary btn--icon filter__close" type="button" aria-label="Close filter" title="Close" data-filter-close>
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+            </button>
+          </div>
+          <fieldset class="filter__venues">
+            <legend class="filter__label">Venues</legend>
+            <div class="filter__quick">
+              <button class="btn btn--secondary filter__all" type="button" data-filter-all>All</button>
+              <button class="btn btn--secondary filter__none" type="button" data-filter-none>None</button>
+            </div>
+            <ul class="filter__list" data-filter-list></ul>
+          </fieldset>
+          <div class="filter__earlier">
+            <span class="filter__switch-label" id="filter-earlier-label">Show earlier days this month</span>
+            <button class="m-switch" type="button" role="switch" aria-checked="false" aria-labelledby="filter-earlier-label" data-filter-earlier></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+  <div class="cal__notice-slot" data-notice>{{notice}}</div>
+  <div id="calendar" class="cal__body" data-body tabindex="-1">
+    <div class="cal__grid" data-grid>{{grid}}</div>
+    <div class="cal__agenda" data-agenda>{{agenda}}</div>
+  </div>
+</main>
+<footer class="cal__foot wrap">
+  <p data-updated>{{updated}}</p>
+</footer>
+<script type="application/json" id="cal-data">{{data}}</script>
+</body>
+</html>

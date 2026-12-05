@@ -1,0 +1,204 @@
+/* events: one month calendar. Loads after the kit's system.css and motion.css and uses their tokens. */
+
+@font-face {
+  font-family: "Instrument Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-stretch: 75% 100%;
+  font-display: swap;
+  src: url(/assets/fonts/instrument-sans-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* The dealt block (start.mjs css --page software --palette teal-on-paper --type instrument --radius soft), as printed. */
+:root {
+  --p-bg: #f7f9f8; --p-surface: #ebf0ee; --p-ink: #06525c; --p-muted: #2f737d;
+  --p-accent: #06525c; --p-accent-ink: #f7f9f8; --p-action: #06525c; --p-action-ink: #f7f9f8;
+  --p-inv-bg: #06525c; --p-inv-surface: #205d66; --p-inv-ink: #f7f9f8; --p-inv-muted: #c1d0d2;
+  --p-inv-accent: #f7f9f8; --p-inv-accent-ink: #06525c; --p-inv-action: #f7f9f8; --p-inv-action-ink: #06525c;
+  --font-display: "Instrument Sans", system-ui, sans-serif;
+  --font-text: "Instrument Sans", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.028em;
+  --display-tracking-xl: -0.036em;
+  --display-stretch: 96%;
+  --ly-scale: 1.04;
+}
+
+/* Venue colours: one per venue, fixed order validated for colour-vision deficiency (dataviz validate_palette.js). */
+:root {
+  color-scheme: light;
+  --c1: #ec4647; --c2: #257de0; --c3: #f47230; --c4: #00b894; --c5: #f2a600; --c6: #ee7fac; --c7: #008a17;
+  --cal-out: color-mix(in oklab, var(--surface) 60%, var(--bg));
+  --cal-hover: color-mix(in oklab, var(--ink) 6%, transparent);
+}
+
+/* Dark theme: the same teal family stepped for a dark ground. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --p-bg: #0f1615; --p-surface: #18221f; --p-ink: #e3eceb; --p-muted: #9db3b0;
+    --p-accent: #7ccfd3; --p-accent-ink: #0f1615; --p-action: #7ccfd3; --p-action-ink: #0f1615;
+    --p-inv-bg: #e3eceb; --p-inv-surface: #cfdcda; --p-inv-ink: #0f1615; --p-inv-muted: #2f4744;
+    --p-inv-accent: #06525c; --p-inv-accent-ink: #f7f9f8; --p-inv-action: #06525c; --p-inv-action-ink: #f7f9f8;
+    --c1: #eb6263; --c2: #338ced; --c3: #e76624; --c4: #00a888; --c5: #d28e05; --c6: #e24d8b; --c7: #0aac23;
+    --cal-out: color-mix(in oklab, var(--surface) 55%, var(--bg));
+    --cal-hover: color-mix(in oklab, var(--ink) 9%, transparent);
+  }
+}
+
+.v0 { --vc: var(--muted); }
+.v1 { --vc: var(--c1); } .v2 { --vc: var(--c2); } .v3 { --vc: var(--c3); } .v4 { --vc: var(--c4); }
+.v5 { --vc: var(--c5); } .v6 { --vc: var(--c6); } .v7 { --vc: var(--c7); }
+
+body { min-height: 100svh; display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+
+/* ------------------------------------------------------------ the bar: month, today, previous, next */
+.cal { flex: 1 0 auto; padding-block: var(--s-6) var(--s-5); }
+.cal__bar { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-4); margin-bottom: var(--s-4); }
+.cal__kicker { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-2); font-size: var(--t-small); color: var(--muted); }
+.cal__kicker .mark { width: 22px; height: 22px; background: var(--action); color: var(--action-ink); }
+.cal__title { font-size: clamp(26px, 1.15vw + 21.5px, 34px); line-height: 1.1; letter-spacing: var(--display-tracking); }
+.cal__tools { display: flex; gap: var(--s-2); flex: none; }
+.cal__nav { display: flex; gap: var(--s-2); flex: none; }
+.btn--icon { width: var(--btn-h); padding: 0; }
+.btn--icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.cal[aria-busy="true"] .cal__body { opacity: .6; transition: opacity var(--m-in, 150ms) var(--ease) 120ms; }
+
+/* ------------------------------------------------------------ filter: the button, its popover (a sheet on a phone) */
+.dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--vc); }
+.cal__filter { position: relative; flex: none; }
+.filter-btn { gap: var(--s-2); padding-inline: var(--s-4); }
+.filter-btn svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
+.filter-btn__count { margin-left: calc(-1 * var(--s-2)); font-weight: 600; white-space: pre; }
+.filter-btn[aria-expanded="true"] { background: color-mix(in oklab, var(--ink) 14%, var(--bg)); }
+
+.filter { position: absolute; z-index: 30; top: calc(100% + var(--s-2)); right: 0; width: 320px; max-height: min(560px, calc(100svh - 120px)); overflow: auto;
+          padding: var(--s-3) var(--s-4) var(--s-4); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--bg); color: var(--ink);
+          box-shadow: 0 12px 32px -12px color-mix(in oklab, var(--ink) 35%, transparent), 0 2px 6px -2px color-mix(in oklab, var(--ink) 18%, transparent);
+          overscroll-behavior: contain; animation: filter-pop 160ms var(--m-ease-enter, ease-out); }
+.filter:focus { outline: none; }
+.filter__head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-2); }
+.filter__title { font: 500 var(--t-body)/1.3 var(--font-text); letter-spacing: 0; }
+.filter__close { margin-right: calc(-1 * var(--s-2)); background: transparent !important; }
+.filter__venues { margin: 0; padding: 0; border: 0; min-width: 0; }
+.filter__label { float: left; padding: 0; font-size: var(--t-label); font-weight: 500; line-height: 44px; color: var(--muted); }
+.filter__quick { display: flex; justify-content: flex-end; gap: var(--s-1); }
+.filter__quick .btn { padding-inline: var(--s-3); font-size: var(--t-small); }
+.filter__list { clear: both; display: grid; margin-top: var(--s-1); }
+.filter__venue { display: flex; align-items: center; gap: var(--s-3); min-height: 44px; padding-block: var(--s-1); cursor: pointer;
+                 font-size: var(--t-small); line-height: 1.35; }
+.filter__venue .dot { width: 10px; height: 10px; }
+.filter__empty { padding-block: var(--s-2); font-size: var(--t-small); color: var(--muted); }
+.filter__earlier { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); min-height: 44px;
+                   margin-top: var(--s-2); padding-top: var(--s-2); border-top: 1px solid var(--line); font-size: var(--t-small); }
+.filter-scrim { display: none; }
+/* The grid always shows the whole month, so the earlier-days switch only matters to the agenda. */
+@media (min-width: 960px) { .filter__earlier { display: none; } }
+@keyframes filter-pop { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes filter-sheet { from { transform: translateY(100%); } }
+@keyframes filter-fade { from { opacity: 0; } }
+
+/* Every listing this month is filtered out. */
+.cal__notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3) var(--s-4);
+               margin-bottom: var(--s-4); padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4); border-radius: var(--r-md);
+               background: var(--surface); color: var(--ink); font-size: var(--t-small); }
+
+/* ------------------------------------------------------------ events (both views) */
+.evs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.evs > li { min-width: 0; }
+.ev { position: relative; display: block; padding: 4px 6px 4px 13px; border-radius: 6px; color: var(--ink); font-size: var(--t-label); line-height: 1.35; }
+.ev::before { content: ""; position: absolute; left: 4px; top: 5px; bottom: 5px; width: 3px; border-radius: 2px; background: var(--vc); }
+.ev--allday { background: color-mix(in oklab, var(--vc) 10%, var(--bg)); }
+a.ev { transition: background-color var(--m-out, 120ms) var(--ease); }
+a.ev:hover { background: var(--cal-hover); transition-duration: var(--m-in, 150ms); }
+a.ev--allday:hover { background: color-mix(in oklab, var(--vc) 18%, var(--bg)); }
+a.ev:hover .ev__title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; text-decoration-color: color-mix(in oklab, currentColor 45%, transparent); }
+a.ev:focus-visible { outline-offset: 0; border-radius: 6px; }
+.ev__main { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.ev__time { color: var(--muted); }
+.ev__title { font-weight: 500; overflow-wrap: anywhere; }
+.ev__venue { display: block; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ev__tag { color: var(--ink); font-weight: 500; }
+.ev__seats { display: block; color: var(--muted); }
+.ev__seattime { color: var(--ink); }
+/* The count is one unit: a narrow cell breaks after the showing's time rather than before "sold". */
+.ev__sold { display: inline-block; max-width: 100%; }
+.is-cancelled .ev__title { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+
+/* ------------------------------------------------------------ desktop: the month grid */
+.cal__grid { border: 1px solid var(--line-strong); border-radius: var(--r-lg); overflow: clip; background: var(--bg); }
+.month { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+.month th { padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line-strong); text-align: left;
+            font: 500 var(--t-label)/1.4 var(--font-text); color: var(--muted); }
+.month abbr { text-decoration: none; cursor: default; }
+.day { height: 124px; padding: var(--s-1) var(--s-1) var(--s-2); vertical-align: top; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.day:last-child { border-right: 0; }
+.month tbody tr:last-child .day { border-bottom: 0; }
+.day.is-out { background: var(--cal-out); }
+.day__head { display: flex; padding: 2px 4px 4px; }
+.day__num { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 13px;
+            font-size: var(--t-label); font-weight: 500; color: var(--ink); }
+.day.is-out .day__num { color: var(--muted); }
+.day.is-today { background: color-mix(in oklab, var(--action) 5%, var(--bg)); }
+.day.is-today .day__num { background: var(--action); color: var(--action-ink); }
+.cal__agenda { display: none; }
+
+/* ------------------------------------------------------------ phone and tablet: the agenda */
+@media (max-width: 959px) {
+  .cal__grid { display: none; }
+  .cal__agenda { display: block; }
+  .cal { padding-top: var(--s-5); }
+  .cal__bar { flex-wrap: wrap; align-items: center; }
+  .agenda { display: grid; }
+  .aday { padding-block: var(--s-4); border-top: 1px solid var(--line); }
+  .aday:first-child { border-top: 0; padding-top: var(--s-2); }
+  .aday__head { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-2);
+                font: 500 var(--t-body)/1.4 var(--font-text); letter-spacing: 0; color: var(--ink); }
+  .aday__today { display: inline-flex; align-items: center; height: 22px; padding: 0 var(--s-2); border-radius: 11px;
+                 background: var(--action); color: var(--action-ink); font-size: var(--t-label); font-weight: 500; }
+  .aday__empty, .agenda__empty { color: var(--muted); }
+  .agenda__empty { padding-block: var(--s-6); }
+  .aday .evs { gap: var(--s-1); }
+  .aday .ev { min-height: 44px; padding: var(--s-2) var(--s-3) var(--s-2) 18px; font-size: var(--t-body); line-height: 1.4; border-radius: var(--r-sm); }
+  .aday .ev::before { left: 6px; top: 10px; bottom: 10px; }
+  .aday .ev__main { display: block; overflow: visible; }
+  .aday .ev__time { display: block; font-size: var(--t-small); }
+  .aday .ev__venue { font-size: var(--t-small); white-space: normal; }
+  .aday .ev__seats { font-size: var(--t-small); }
+  /* This month's days before today: off by default (app.js sets data-earlier; nojs.css shows them). */
+  .agenda--earlier { display: none; }
+  .cal[data-earlier="show"] .agenda--earlier { display: grid; }
+  .cal[data-earlier="show"] .agenda--earlier + .agenda > .aday:first-child { border-top: 1px solid var(--line); padding-top: var(--s-4); }
+}
+@media (max-width: 639px) {
+  /* One row from 320px up: Today takes what is left after the arrows and the filter. */
+  .cal__tools { width: 100%; gap: 6px; }
+  .cal__nav { flex: 1; min-width: 0; gap: 6px; }
+  .cal__today { flex: 1; min-width: 0; padding-inline: var(--s-2); }
+  .filter-btn { padding-inline: var(--s-3); }
+  .cal__filter { position: static; }
+  /* The panel becomes a sheet from the bottom edge over a scrim. */
+  .filter-scrim:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 29; background: color-mix(in oklab, #000 38%, transparent);
+                                animation: filter-fade 180ms var(--m-ease, ease-out); }
+  .filter { position: fixed; top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 85svh;
+            padding: var(--s-3) var(--gut) max(var(--s-5), env(safe-area-inset-bottom));
+            border-width: 1px 0 0; border-radius: var(--r-lg) var(--r-lg) 0 0; animation: filter-sheet 240ms var(--m-ease-enter, ease-out); }
+  .filter__venue { font-size: var(--t-body); }
+}
+
+/* ------------------------------------------------------------ source line */
+.cal__foot { padding-block: var(--s-2) var(--s-6); font-size: var(--t-label); color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  a.ev, .cal[aria-busy="true"] .cal__body { transition: none; }
+  /* The panel and sheet appear without sliding; a short fade only. */
+  .filter, .filter-scrim:not([hidden]) { animation: filter-fade 120ms linear; }
+}
+@media print {
+  .cal__tools, .cal__notice-slot, .cal__foot { display: none; }
+  .agenda--earlier { display: grid; }
+  .cal__grid { display: block; }
+  .cal__agenda { display: none; }
+}

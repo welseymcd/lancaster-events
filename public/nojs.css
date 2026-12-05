@@ -1,0 +1,4 @@
+/* Only without JavaScript (loaded from <noscript>): the filter cannot work, so it is not offered and
+   every listing shows, including this month's earlier days on the phone agenda. */
+.cal__filter { display: none !important; }
+.agenda--earlier { display: grid !important; }
